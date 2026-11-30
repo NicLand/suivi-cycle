@@ -6,7 +6,7 @@ import { load, save, clearAll, normalize, normalizeReminders } from './storage.j
 import { exportBackup, inspectBackup, importBackup } from './backup.js';
 import { buildSchedule, buildICS, REMINDER_CACHE, REMINDER_KEY } from './reminders.js';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 
 const FLOWS = [['light', 'Léger'], ['medium', 'Moyen'], ['heavy', 'Abondant']];
 
@@ -702,6 +702,7 @@ function init() {
   });
 
   $('#btn-export').addEventListener('click', doExport);
+  $('#btn-import').addEventListener('click', () => $('#import-file').click());
   $('#import-file').addEventListener('change', onImportFile);
   $('#password-dialog').addEventListener('close', onPasswordClose);
 
