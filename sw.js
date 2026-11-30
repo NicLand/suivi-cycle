@@ -1,6 +1,6 @@
 // Service worker : fonctionnement hors ligne et notifications de rappel.
 // Pensez à incrémenter CACHE à chaque nouvelle version publiée.
-const CACHE = 'suivi-cycle-v1.1.0';
+const CACHE = 'suivi-cycle-v1.1.1';
 const REMINDER_CACHE = 'suivi-cycle-reminders';
 const REMINDER_KEY = './reminders.json';
 
