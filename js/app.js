@@ -6,7 +6,7 @@ import { load, save, clearAll, normalize, normalizeReminders } from './storage.j
 import { exportBackup, inspectBackup, importBackup } from './backup.js';
 import { buildSchedule, buildICS, REMINDER_CACHE, REMINDER_KEY } from './reminders.js';
 
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 
 const FLOWS = [['light', 'Léger'], ['medium', 'Moyen'], ['heavy', 'Abondant']];
 
@@ -730,8 +730,34 @@ function init() {
   }
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
-    navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker non enregistré', err));
+    registerServiceWorker();
   }
+}
+
+// ---------- Mises à jour ----------
+function registerServiceWorker() {
+  // updateViaCache: 'none' : sw.js est toujours redemandé au serveur, jamais lu dans le cache HTTP.
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    // Une application installée peut rester ouverte des jours : on vérifie à chaque retour dessus.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
+    });
+  }).catch((err) => console.warn('Service worker non enregistré', err));
+
+  // Quand une nouvelle version prend la main, on recharge la page pour l'afficher.
+  let hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) { hadController = true; return; } // première installation : rien à recharger
+    if (reloading) return;
+    if (document.querySelector('dialog[open]')) {
+      // Ne pas perdre une saisie en cours.
+      toast('Nouvelle version disponible.', { label: 'Recharger', run: () => location.reload() });
+      return;
+    }
+    reloading = true;
+    location.reload();
+  });
 }
 
 init();

@@ -78,7 +78,11 @@ Le workflow `.github/workflows/deploy.yml` lance les tests puis publie le site �
 
 Sur téléphone, ouvrir cette adresse puis « Ajouter à l'écran d'accueil » (Safari) ou « Installer l'application » (Chrome).
 
-À chaque nouvelle version, incrémenter la constante `CACHE` dans `sw.js` pour que les appareils récupèrent les fichiers à jour.
+### Mises à jour
+
+Le service worker va chercher la page, les scripts et les styles **en ligne d'abord**, en revalidant auprès du serveur. Il ne se sert du cache que hors ligne ou si le réseau met plus de 4 secondes à répondre. Une nouvelle version publiée est donc visible au rechargement suivant. Si l'application est restée ouverte, elle vérifie la présence d'une mise à jour à chaque retour au premier plan et se recharge d'elle-même. Si une saisie est en cours, elle propose « Recharger » au lieu de recharger.
+
+À chaque nouvelle version, incrémenter la constante `CACHE` dans `sw.js` : cela renouvelle la copie hors ligne et déclenche le rechargement automatique. La version affichée en bas des Réglages (`APP_VERSION` dans `js/app.js`) permet de vérifier laquelle tourne.
 
 ## Structure
 

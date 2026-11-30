@@ -1,6 +1,6 @@
 // Service worker : fonctionnement hors ligne et notifications de rappel.
 // Pensez à incrémenter CACHE à chaque nouvelle version publiée.
-const CACHE = 'suivi-cycle-v1.2.1';
+const CACHE = 'suivi-cycle-v1.2.2';
 const REMINDER_CACHE = 'suivi-cycle-reminders';
 const REMINDER_KEY = './reminders.json';
 
@@ -21,8 +21,14 @@ const ASSETS = [
   './icons/apple-touch-icon.png',
 ];
 
+// Pré-cache à l'installation. `cache: 'reload'` contourne le cache HTTP du navigateur
+// (GitHub Pages envoie max-age=600) : sinon d'anciens fichiers pourraient être recopiés.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -33,25 +39,46 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Stratégie « cache d'abord, puis réseau » ; les pages retombent sur index.html hors ligne.
+const NETWORK_TIMEOUT = 4000;
+
+/** Pages, scripts, styles et manifeste : toujours la version en ligne si possible. */
+function isAppFile(url, request) {
+  return request.mode === 'navigate' || url.pathname.endsWith('/') || /\.(html|js|css|webmanifest)$/.test(url.pathname);
+}
+
+/** Réseau d'abord (revalidé auprès du serveur), cache en secours hors ligne ou si le réseau traîne. */
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE);
+  const network = fetch(new Request(request.url, { cache: 'no-cache', credentials: 'same-origin' }))
+    .then((response) => {
+      if (response.ok) cache.put(request, response.clone());
+      return response;
+    });
+  const timeout = new Promise((resolve) => { setTimeout(resolve, NETWORK_TIMEOUT); });
+  try {
+    const response = await Promise.race([network, timeout]);
+    if (response) return response;
+  } catch { /* hors ligne : on passe au cache */ }
+  const cached = await cache.match(request, { ignoreSearch: true })
+    || (request.mode === 'navigate' ? await cache.match('./index.html') : null);
+  // Réseau lent sans copie en cache : on attend quand même la réponse du réseau.
+  return cached || network.catch(() => Response.error());
+}
+
+/** Icônes : cache d'abord (elles ne changent qu'avec une nouvelle version, pré-cachée). */
+async function cacheFirst(request) {
+  const cached = await caches.match(request, { ignoreSearch: true, cacheName: CACHE });
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok) (await caches.open(CACHE)).put(request, response.clone());
+  return response;
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-
-  event.respondWith(
-    caches.match(request, { ignoreSearch: true, cacheName: CACHE }).then((cached) => {
-      if (cached) return cached;
-      return fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => (request.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
-    }),
-  );
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  event.respondWith(isAppFile(url, request) ? networkFirst(request) : cacheFirst(request));
 });
 
 // ---------- Rappels ----------
