@@ -1,0 +1,12 @@
+{
+  "name": "suivi-cycle",
+  "version": "1.1.0",
+  "description": "Application web (PWA) de suivi du cycle menstruel, 100 % locale et hors ligne.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "python3 -m http.server 8080"
+  },
+  "license": "MIT"
+}

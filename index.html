@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Suivi du cycle menstruel, privé : vos données restent sur votre appareil.">
+  <meta name="theme-color" content="#fbf6f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1d1720" media="(prefers-color-scheme: dark)">
+  <title>Mon Cycle</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Aller au contenu</a>
+
+  <header class="topbar">
+    <h1 class="brand"><img src="icons/icon.svg" alt="" width="28" height="28"> Mon Cycle</h1>
+    <p class="private-badge" title="Aucune donnée n'est envoyée sur Internet">Données locales</p>
+  </header>
+
+  <main id="main">
+    <!-- AUJOURD'HUI -->
+    <section id="view-today" class="view" aria-labelledby="t-today" data-view="today">
+      <h2 id="t-today" class="sr-only">Aujourd'hui</h2>
+      <div class="hero card">
+        <div class="ring" id="ring" aria-hidden="true">
+          <svg viewBox="0 0 120 120"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-value" id="ring-value" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100" visibility="hidden"/></svg>
+          <div class="ring-label"><span class="ring-small">Jour</span><span class="ring-big" id="cycle-day">–</span></div>
+        </div>
+        <div class="hero-text">
+          <p class="phase" id="phase-label">Bienvenue</p>
+          <p class="headline" id="headline">Notez le début de vos prochaines règles pour commencer.</p>
+          <p class="subline" id="subline"></p>
+        </div>
+      </div>
+
+      <!-- Saisie des règles en un tap -->
+      <div class="card period-card" id="period-card">
+        <div id="period-off">
+          <button class="btn primary big" id="btn-start" type="button">Début des règles</button>
+          <button class="link-btn" id="btn-start-other" type="button">Elles ont commencé un autre jour</button>
+        </div>
+        <div id="period-on" hidden>
+          <p class="label-line">Flux aujourd'hui</p>
+          <div class="segmented" id="today-flow" role="radiogroup" aria-label="Flux aujourd'hui"></div>
+          <button class="btn primary big" id="btn-end" type="button">Fin des règles</button>
+          <button class="link-btn" id="btn-end-yesterday" type="button">Elles se sont arrêtées hier</button>
+        </div>
+      </div>
+
+      <!-- Symptômes du jour -->
+      <div class="card">
+        <div class="card-head">
+          <h3>Symptômes aujourd'hui</h3>
+          <button class="link-btn" id="btn-log-today" type="button">Ajouter une note</button>
+        </div>
+        <div class="chips" id="today-symptoms"></div>
+        <p class="note-preview" id="today-note" hidden></p>
+      </div>
+
+      <div class="card upcoming" id="upcoming" hidden>
+        <h3>Prochaines règles prévues</h3>
+        <ul id="upcoming-list"></ul>
+        <p class="hint" id="prediction-basis"></p>
+      </div>
+
+      <p class="disclaimer">Les prévisions sont des estimations statistiques. Elles ne constituent ni un moyen de contraception ni un avis médical.</p>
+    </section>
+
+    <!-- CALENDRIER -->
+    <section id="view-calendar" class="view" aria-labelledby="t-cal" data-view="calendar" hidden>
+      <div class="cal-head">
+        <button class="icon-btn" id="cal-prev" type="button" aria-label="Mois précédent">‹</button>
+        <h2 id="t-cal" class="cal-title" aria-live="polite"></h2>
+        <button class="icon-btn" id="cal-next" type="button" aria-label="Mois suivant">›</button>
+      </div>
+      <div class="cal-weekdays" aria-hidden="true">
+        <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+      </div>
+      <div class="cal-grid" id="cal-grid" role="grid"></div>
+      <button class="btn small ghost" id="cal-today" type="button">Revenir à aujourd'hui</button>
+      <ul class="legend">
+        <li><span class="sw sw-period"></span>Règles</li>
+        <li><span class="sw sw-predicted"></span>Règles prévues</li>
+        <li><span class="sw sw-logged"></span>Symptômes ou note</li>
+      </ul>
+      <p class="hint cal-basis" id="cal-basis"></p>
+    </section>
+
+    <!-- HISTORIQUE -->
+    <section id="view-stats" class="view" aria-labelledby="t-stats" data-view="stats" hidden>
+      <h2 id="t-stats">Historique</h2>
+      <div id="stats-empty" class="card empty" hidden>
+        <p>Il faut au moins deux débuts de règles pour calculer la durée d'un cycle. En attendant, les prévisions utilisent les valeurs des réglages.</p>
+      </div>
+      <div class="stat-grid" id="stat-grid"></div>
+      <div class="card" id="chart-card" hidden>
+        <h3>Durée des cycles, mois par mois</h3>
+        <div id="cycle-chart" class="chart"></div>
+        <p class="hint" id="chart-caption"></p>
+      </div>
+      <div class="card" id="history-card" hidden>
+        <h3>Détail des cycles</h3>
+        <table class="history">
+          <thead><tr><th scope="col">Début des règles</th><th scope="col">Règles</th><th scope="col">Cycle</th></tr></thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RÉGLAGES -->
+    <section id="view-settings" class="view" aria-labelledby="t-settings" data-view="settings" hidden>
+      <h2 id="t-settings">Réglages</h2>
+
+      <form class="card form" id="reminders-form">
+        <h3>Rappels</h3>
+        <label class="switch"><input type="checkbox" name="periodNotice"> Me prévenir avant les règles prévues</label>
+        <div class="row">
+          <label>Combien de jours avant
+            <input type="number" name="noticeDays" min="0" max="7" inputmode="numeric">
+          </label>
+          <label>À quelle heure
+            <input type="time" name="noticeTime">
+          </label>
+        </div>
+        <label>Rappel de saisie
+          <select name="logReminder">
+            <option value="off">Désactivé</option>
+            <option value="period">Pendant les règles</option>
+            <option value="daily">Tous les jours</option>
+          </select>
+        </label>
+        <label>Heure du rappel de saisie
+          <input type="time" name="logTime">
+        </label>
+        <label class="switch"><input type="checkbox" name="discreet"> Textes discrets (sans le mot « règles »)</label>
+        <button class="btn primary" type="submit">Enregistrer</button>
+
+        <div class="reminder-channels">
+          <h4>Recevoir les rappels</h4>
+          <div class="channel">
+            <div>
+              <p class="channel-title">Notifications de l'application</p>
+              <p class="hint" id="notif-status">Vérification…</p>
+            </div>
+            <button class="btn small" id="btn-notif" type="button">Activer</button>
+          </div>
+          <div class="channel">
+            <div>
+              <p class="channel-title">Agenda du téléphone</p>
+              <p class="hint">Fonctionne sur tous les téléphones, iPhone compris : les alarmes sont gérées par l'agenda. Réimportez le fichier quand les prévisions changent.</p>
+            </div>
+            <button class="btn small" id="btn-ics" type="button">Ajouter</button>
+          </div>
+        </div>
+      </form>
+
+      <form class="card form" id="settings-form">
+        <h3>Valeurs par défaut</h3>
+        <p class="hint">Utilisées pour les prévisions tant que l'historique ne contient pas encore de cycle complet.</p>
+        <div class="row">
+          <label>Cycle (jours)
+            <input type="number" name="cycleLength" min="15" max="90" inputmode="numeric" required>
+          </label>
+          <label>Règles (jours)
+            <input type="number" name="periodLength" min="1" max="15" inputmode="numeric" required>
+          </label>
+        </div>
+        <button class="btn primary" type="submit">Enregistrer</button>
+      </form>
+
+      <div class="card form">
+        <h3>Sauvegarde</h3>
+        <p class="hint">Vos données ne sont stockées que dans ce navigateur. Exportez-les régulièrement pour ne pas les perdre ou pour les transférer sur un autre appareil.</p>
+        <label>Mot de passe de chiffrement (facultatif)
+          <input type="password" id="export-password" autocomplete="new-password" placeholder="Laisser vide pour un export non chiffré">
+        </label>
+        <div class="row">
+          <button class="btn" id="btn-export" type="button">Exporter</button>
+          <label class="btn file-btn">Importer…<input type="file" id="import-file" accept="application/json,.json"></label>
+        </div>
+      </div>
+
+      <div class="card form danger-zone">
+        <h3>Effacer les données</h3>
+        <p class="hint">Supprime définitivement toutes les saisies de cet appareil.</p>
+        <button class="btn danger" id="btn-wipe" type="button">Tout effacer</button>
+      </div>
+
+      <div class="card about">
+        <h3>À propos</h3>
+        <p>Application libre, sans compte, sans publicité, sans traceur. Elle fonctionne hors ligne et peut être installée sur l'écran d'accueil depuis le menu du navigateur.</p>
+        <p class="hint" id="version-line"></p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Navigation principale">
+    <button type="button" data-tab="today" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>Aujourd'hui</span></button>
+    <button type="button" data-tab="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Calendrier</span></button>
+    <button type="button" data-tab="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span>Historique</span></button>
+    <button type="button" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span>Réglages</span></button>
+  </nav>
+
+  <!-- ÉDITEUR D'UNE JOURNÉE (calendrier ou note) -->
+  <dialog id="day-dialog" aria-labelledby="day-title">
+    <form method="dialog" id="day-form">
+      <header class="dialog-head">
+        <h2 id="day-title"></h2>
+        <button class="icon-btn" value="cancel" type="submit" aria-label="Fermer">✕</button>
+      </header>
+
+      <fieldset>
+        <legend>Flux</legend>
+        <div class="segmented" id="flow-chips" role="radiogroup" aria-label="Flux"></div>
+        <label class="switch end-switch"><input type="checkbox" id="day-end"> Dernier jour des règles</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Symptômes</legend>
+        <div class="chips" id="symptom-chips"></div>
+      </fieldset>
+
+      <label class="note-label">Note
+        <textarea id="day-note" rows="3" maxlength="2000" placeholder="Facultatif"></textarea>
+      </label>
+
+      <footer class="dialog-foot">
+        <button class="btn ghost" type="button" id="day-clear">Effacer la journée</button>
+        <button class="btn primary" type="button" id="day-save">Enregistrer</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="password-dialog" aria-labelledby="pw-title">
+    <form method="dialog" id="password-form">
+      <h2 id="pw-title">Sauvegarde chiffrée</h2>
+      <label>Mot de passe
+        <input type="password" id="import-password" autocomplete="current-password" required>
+      </label>
+      <p class="error" id="password-error" role="alert"></p>
+      <footer class="dialog-foot">
+        <button class="btn ghost" value="cancel" type="submit" formnovalidate>Annuler</button>
+        <button class="btn primary" value="ok" type="submit">Déchiffrer</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button type="button" id="toast-action" hidden></button></div>
+</body>
+</html>
