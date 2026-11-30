@@ -1,7 +1,7 @@
 {
   "name": "Mon Cycle — suivi du cycle menstruel",
   "short_name": "Mon Cycle",
-  "description": "Suivi du cycle menstruel privé : règles, prévisions, symptômes, rappels et historique. Données stockées uniquement sur l'appareil.",
+  "description": "Suivi du cycle menstruel privé : règles, prévisions, symptômes, rappels agenda et historique. Données stockées uniquement sur l'appareil.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

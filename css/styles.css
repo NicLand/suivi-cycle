@@ -208,11 +208,31 @@ main { max-width: 560px; margin: 0 auto; padding: 8px 16px; }
 /* ---------- Formulaires ---------- */
 .form label { display: grid; gap: 6px; margin-bottom: 14px; font-weight: 600; font-size: .92rem; }
 .form label .hint { font-weight: 400; margin: 0; }
-input[type="number"], input[type="password"], textarea {
-  width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line);
-  background: var(--bg); font-weight: 400;
+/* Champs : même taille partout. Sur iPhone, les champs heure et listes ont une
+   largeur minimale et une hauteur propres à Safari : on les neutralise. */
+input[type="number"], input[type="password"], input[type="time"], select, textarea {
+  display: block; width: 100%; min-width: 0; max-width: 100%;
+  padding: 0 12px; border-radius: 12px; border: 1px solid var(--line);
+  background-color: var(--bg); color: var(--text);
+  font: inherit; font-size: 1rem; /* 16 px : évite le zoom automatique sur iPhone */
+  font-weight: 400; line-height: 1.2;
+  -webkit-appearance: none; appearance: none; margin: 0;
 }
-.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+input[type="number"], input[type="password"], input[type="time"], select { height: 48px; }
+textarea { padding: 11px 12px; }
+input[type="time"] { text-align: left; }
+input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+input[type="time"]::-webkit-datetime-edit { padding: 0; }
+select {
+  padding-right: 36px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 21px, calc(100% - 14px) 21px;
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+/* Deux colonnes égales qui ne débordent jamais ; champs alignés en bas. */
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.row > * { min-width: 0; }
 .danger-zone h3 { color: var(--danger); }
 .about p { margin: 0 0 8px; }
 
@@ -310,19 +330,8 @@ legend { font-weight: 700; font-size: .85rem; color: var(--muted); text-transfor
 .switch input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; flex: none; }
 .end-switch { margin-top: 12px; font-size: .95rem; color: var(--text); text-transform: none; letter-spacing: 0; }
 
-select, input[type="time"] {
-  width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line);
-  background: var(--bg); font-weight: 400; min-height: 46px;
-}
 input:disabled, select:disabled { opacity: .5; }
 
-.reminder-channels { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
-.reminder-channels h4 { margin: 0 0 6px; font-size: .95rem; }
-.channel { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; }
-.channel + .channel { border-top: 1px solid var(--line); }
-.channel-title { margin: 0; font-weight: 600; }
-.channel .hint { margin: 2px 0 0; }
-.channel .btn { flex: none; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 
 .cal-basis { text-align: center; }
@@ -379,3 +388,9 @@ body { background: var(--bg) radial-gradient(120% 60% at 50% -10%, #ffe1ea 0%, t
 /* Barre d'onglets */
 .tabbar button[aria-current="page"] { color: var(--accent); }
 .tabbar button[aria-current="page"] svg { stroke-width: 2.2; }
+
+.howto { margin-top: 4px; font-size: .9rem; }
+.howto summary { cursor: pointer; font-weight: 600; color: var(--accent); padding: 6px 0; }
+.howto p { margin: 6px 0; color: var(--muted); }
+.howto strong { color: var(--text); }
+#reminders-form .btn.primary { width: 100%; margin-top: 4px; }

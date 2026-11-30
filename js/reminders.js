@@ -1,72 +1,29 @@
-// Rappels : planning lu par le service worker (notifications) et export agenda (.ics).
-// Aucun serveur : soit le navigateur réveille l'application (Periodic Background Sync,
-// Chrome/Edge sur Android et ordinateur, application installée), soit l'agenda du téléphone
-// déclenche les alarmes du fichier .ics (fonctionne partout, y compris iPhone).
+// Rappels : export iCalendar (.ics). L'agenda du téléphone déclenche les alarmes,
+// ce qui fonctionne sur iPhone comme sur Android, sans serveur.
 import { addDays, diffDays } from './cycle.js';
-
-export const REMINDER_CACHE = 'suivi-cycle-reminders';
-export const REMINDER_KEY = './reminders.json';
 
 const toMinutes = (hhmm) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;
 };
 
-/** Textes des rappels, neutres en mode discret. */
+/** Textes des événements et alarmes, neutres en mode discret. */
 export function reminderTexts(discreet) {
   return discreet
     ? {
-      periodTitle: 'Mon Cycle',
-      periodBody: () => 'Un rappel vous attend dans Mon Cycle.',
-      logTitle: 'Mon Cycle',
-      logBody: 'Petit rappel quotidien.',
       eventPeriod: 'Mon Cycle',
       eventLog: 'Mon Cycle',
+      periodAlarm: () => 'Rappel Mon Cycle',
+      logAlarm: 'Rappel Mon Cycle',
     }
     : {
-      periodTitle: 'Règles prévues',
-      periodBody: (n) => (n <= 0 ? 'Vos règles sont prévues aujourd\'hui.'
-        : n === 1 ? 'Vos règles sont prévues demain.'
-          : `Vos règles sont prévues dans ${n} jours.`),
-      logTitle: 'Noter ma journée',
-      logBody: 'Pensez à noter votre flux et vos symptômes du jour.',
       eventPeriod: 'Règles prévues',
       eventLog: 'Noter ma journée (Mon Cycle)',
+      periodAlarm: (n) => (n <= 0 ? 'Vos règles sont prévues aujourd\'hui.'
+        : n === 1 ? 'Vos règles sont prévues demain.'
+          : `Vos règles sont prévues dans ${n} jours.`),
+      logAlarm: 'Pensez à noter votre flux et vos symptômes du jour.',
     };
-}
-
-/**
- * Planning compact transmis au service worker.
- * Le service worker n'a pas accès au localStorage : l'application lui écrit ce résumé
- * dans le Cache Storage. Il ne contient que des dates et des heures.
- */
-export function buildSchedule(data, state, today) {
-  const r = data.settings.reminders;
-  const next = state.predictions.find((p) => p.start >= today) || null;
-  const logDates = [];
-  if (r.logReminder === 'period') {
-    if (state.current?.inPeriod) {
-      for (let d = today; d <= addDays(today, 10); d = addDays(d, 1)) logDates.push(d);
-    }
-    for (const p of state.predictions.slice(0, 3)) {
-      for (let d = p.start; d <= p.end; d = addDays(d, 1)) if (d >= today) logDates.push(d);
-    }
-  }
-  return {
-    discreet: r.discreet,
-    period: r.periodNotice && next
-      ? { date: next.start, notifyOn: addDays(next.start, -r.noticeDays), at: toMinutes(r.noticeTime) }
-      : null,
-    log: r.logReminder === 'off' ? null : {
-      mode: r.logReminder,
-      at: toMinutes(r.logTime),
-      // En mode « pendant les règles », tant que les règles en cours ne sont pas terminées,
-      // le rappel continue (le service worker ne connaît pas la date de fin).
-      dates: [...new Set(logDates)],
-    },
-    lastLogged: Object.keys(data.days).filter((d) => d <= today).sort().pop() || null,
-    updatedOn: today,
-  };
 }
 
 // ---------- Export iCalendar ----------
@@ -144,7 +101,7 @@ export function buildICS(data, state, today, now = new Date()) {
     if (r.periodNotice) {
       // Alarme relative au début de l'événement (minuit) : N jours avant, à l'heure choisie.
       const offset = -r.noticeDays * 1440 + toMinutes(r.noticeTime);
-      lines.push(...alarm(icsDuration(offset), t.periodBody(r.noticeDays)));
+      lines.push(...alarm(icsDuration(offset), t.periodAlarm(r.noticeDays)));
     }
     lines.push('END:VEVENT');
   });
@@ -160,7 +117,7 @@ export function buildICS(data, state, today, now = new Date()) {
       `SUMMARY:${icsEscape(t.eventLog)}`,
       'TRANSP:TRANSPARENT',
       'CLASS:PRIVATE',
-      ...alarm('PT0M', t.logBody),
+      ...alarm('PT0M', t.logAlarm),
       'END:VEVENT',
     );
   } else if (r.logReminder === 'period') {
@@ -177,7 +134,7 @@ export function buildICS(data, state, today, now = new Date()) {
         `SUMMARY:${icsEscape(t.eventLog)}`,
         'TRANSP:TRANSPARENT',
         'CLASS:PRIVATE',
-        ...alarm('PT0M', t.logBody),
+        ...alarm('PT0M', t.logAlarm),
         'END:VEVENT',
       );
     });

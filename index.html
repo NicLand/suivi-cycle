@@ -121,45 +121,36 @@
 
       <form class="card form" id="reminders-form">
         <h3>Rappels</h3>
+        <p class="hint">Les rappels sont ajoutés à l'agenda de votre téléphone, qui les déclenche à l'heure exacte, sur iPhone comme sur Android.</p>
         <label class="switch"><input type="checkbox" name="periodNotice"> Me prévenir avant les règles prévues</label>
         <div class="row">
-          <label>Combien de jours avant
+          <label>Jours avant
             <input type="number" name="noticeDays" min="0" max="7" inputmode="numeric">
           </label>
-          <label>À quelle heure
+          <label>Heure
             <input type="time" name="noticeTime">
           </label>
         </div>
         <label>Rappel de saisie
           <select name="logReminder">
-            <option value="off">Désactivé</option>
+            <option value="off">Aucun</option>
             <option value="period">Pendant les règles</option>
             <option value="daily">Tous les jours</option>
           </select>
         </label>
-        <label>Heure du rappel de saisie
-          <input type="time" name="logTime">
-        </label>
-        <label class="switch"><input type="checkbox" name="discreet"> Textes discrets (sans le mot « règles »)</label>
-        <button class="btn primary" type="submit">Enregistrer</button>
-
-        <div class="reminder-channels">
-          <h4>Recevoir les rappels</h4>
-          <div class="channel">
-            <div>
-              <p class="channel-title">Notifications de l'application</p>
-              <p class="hint" id="notif-status">Vérification…</p>
-            </div>
-            <button class="btn small" id="btn-notif" type="button">Activer</button>
-          </div>
-          <div class="channel">
-            <div>
-              <p class="channel-title">Agenda du téléphone</p>
-              <p class="hint">Fonctionne sur tous les téléphones, iPhone compris : les alarmes sont gérées par l'agenda. Réimportez le fichier quand les prévisions changent.</p>
-            </div>
-            <button class="btn small" id="btn-ics" type="button">Ajouter</button>
-          </div>
+        <div class="row">
+          <label>Heure du rappel
+            <input type="time" name="logTime">
+          </label>
         </div>
+        <label class="switch"><input type="checkbox" name="discreet"> Textes discrets (sans le mot «&nbsp;règles&nbsp;»)</label>
+        <button class="btn primary" type="submit">Ajouter à mon agenda</button>
+        <p class="hint">Les prévisions évoluent : refaites «&nbsp;Ajouter à mon agenda&nbsp;» après chaque début de règles ou changement de réglage.</p>
+        <details class="howto">
+          <summary>Comment importer le fichier ?</summary>
+          <p><strong>iPhone :</strong> ouvrez le fichier téléchargé, puis touchez «&nbsp;Ajouter tout&nbsp;» pour l'ajouter au Calendrier.</p>
+          <p><strong>Android (Google Agenda) :</strong> l'application ne sait pas ouvrir le fichier. Sur un ordinateur, allez sur calendar.google.com, créez un agenda «&nbsp;Mon Cycle&nbsp;», réglez ses notifications par défaut (événements sur la journée : 2 jours avant à 9 h ; autres événements : au moment de l'événement), puis importez-y le fichier via Paramètres → Importer. Google Agenda ignore souvent les alarmes du fichier : ce sont ces réglages qui déclenchent les rappels.</p>
+        </details>
       </form>
 
       <form class="card form" id="settings-form">

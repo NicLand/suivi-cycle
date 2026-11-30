@@ -14,7 +14,7 @@ Application web progressive (PWA) de suivi du cycle menstruel, **100 % locale** 
 1. **Saisie des règles en un tap** : bouton « Début des règles », choix du flux du jour (léger, moyen, abondant), bouton « Fin des règles » (ou « Elles se sont arrêtées hier »). Chaque action peut être annulée. Une date passée se saisit depuis le calendrier.
 2. **Calendrier** : jours de règles passés et prochaines règles prévues, calculées à partir de la moyenne des derniers cycles.
 3. **Symptômes** : douleur, humeur, fatigue, maux de tête, cochés en un tap, plus une note libre.
-4. **Rappels** : une notification quelques jours avant les règles prévues et un rappel de saisie (voir ci-dessous).
+4. **Rappels** : une alarme quelques jours avant les règles prévues et un rappel de saisie, via l'agenda du téléphone (voir ci-dessous).
 5. **Historique** : durée moyenne du cycle et des règles, régularité, graphique et détail des derniers cycles.
 
 Également : sauvegarde JSON avec chiffrement facultatif par mot de passe (AES-GCM 256, PBKDF2-SHA256, 310 000 itérations), thème clair / sombre automatique, fonctionnement hors ligne.
@@ -33,22 +33,25 @@ Application web progressive (PWA) de suivi du cycle menstruel, **100 % locale** 
 
 ## Rappels
 
-Sans serveur, une application web ne peut pas programmer une notification à heure fixe sur tous les téléphones. Deux mécanismes complémentaires sont proposés dans **Réglages → Rappels** :
+Sans serveur, une application web ne peut pas programmer une notification à heure fixe : c'est impossible sur iPhone, et sur Android le navigateur ne réveille l'application qu'au mieux deux fois par jour, à un moment qu'il choisit. Les rappels passent donc par **l'agenda du téléphone**, qui les déclenche à l'heure exacte.
 
-| | Notifications de l'application | Agenda du téléphone (.ics) |
-|---|---|---|
-| Fonctionne sur | Chrome ou Edge (Android, ordinateur), application **installée** | Tous les téléphones, iPhone compris |
-| Principe | Le navigateur réveille l'application plusieurs fois par jour ([Periodic Background Sync](https://developer.mozilla.org/docs/Web/API/Web_Periodic_Background_Synchronization_API)) ; elle affiche les rappels dus. | Le fichier contient les 6 prochaines règles prévues, avec une alarme N jours avant, et les rappels de saisie. L'agenda déclenche les alarmes. |
-| Précision | L'heure exacte n'est pas garantie (le navigateur décide du moment du réveil). | Exacte. |
-| Mise à jour | Automatique. | Réimporter le fichier quand les prévisions changent (identifiants stables : la plupart des agendas mettent à jour les événements). |
+Dans **Réglages → Rappels**, « Ajouter à mon agenda » enregistre les réglages et télécharge un fichier `.ics` contenant :
 
-Le rappel de saisie peut être désactivé, quotidien ou limité aux jours de règles. Il n'est pas envoyé si la journée a déjà été notée (notifications de l'application). L'option **Textes discrets** remplace le mot « règles » par « Mon Cycle » dans les notifications et l'agenda, utile pour l'écran verrouillé ou un agenda partagé.
+- les 6 prochaines règles prévues, avec une alarme N jours avant à l'heure choisie ;
+- le rappel de saisie : aucun, tous les jours, ou seulement pendant les règles prévues.
 
-Une vraie notification « push » à heure fixe sur iPhone nécessiterait un serveur qui connaisse les dates prévues, ce qui va à l'encontre du principe « données locales uniquement ».
+| Téléphone | Import |
+|---|---|
+| iPhone | Ouvrir le fichier téléchargé, puis « Ajouter tout » dans Calendrier. |
+| Android, Google Agenda | L'application ne sait pas ouvrir le fichier. Sur calendar.google.com : créer un agenda « Mon Cycle », régler ses notifications par défaut (événements sur la journée : 2 jours avant à 9 h ; autres : au moment de l'événement), puis Paramètres → Importer. Google Agenda ignore souvent les alarmes contenues dans le fichier : ce sont ces réglages qui déclenchent les rappels. |
+
+Les prévisions évoluent : refaire « Ajouter à mon agenda » après chaque début de règles. Les identifiants des événements sont stables, ce qui permet à la plupart des agendas de les mettre à jour au lieu de les dupliquer.
+
+L'option **Textes discrets** remplace le mot « règles » par « Mon Cycle » dans l'agenda, utile pour un agenda partagé ou l'écran verrouillé.
 
 ## Confidentialité
 
-- Les données sont enregistrées dans le `localStorage` du navigateur, sur l'appareil uniquement. Le planning des rappels (dates et heures, sans symptôme ni note) est copié dans le Cache Storage pour que le service worker puisse le lire.
+- Les données sont enregistrées dans le `localStorage` du navigateur, sur l'appareil uniquement.
 - Une politique de sécurité du contenu (CSP) interdit tout chargement ou envoi vers un autre domaine.
 - Effacer les données du site dans le navigateur, ou utiliser « Tout effacer » dans les réglages, supprime tout. **Pensez à exporter régulièrement une sauvegarde.**
 - L'export agenda copie les dates prévues dans votre agenda : s'il est synchronisé (iCloud, Google…), elles le seront aussi. Utilisez les textes discrets ou un agenda local si besoin.
@@ -62,7 +65,7 @@ python3 -m http.server 8080
 # puis ouvrir http://localhost:8080
 ```
 
-Tests (Node.js 18 ou plus, sans dépendance) : logique de cycle, planning des rappels, logique du service worker et format iCalendar.
+Tests (Node.js 18 ou plus, sans dépendance) : logique de cycle et format iCalendar.
 
 ```bash
 npm test
@@ -90,11 +93,11 @@ Le service worker va chercher la page, les scripts et les styles **en ligne d'ab
 index.html              Page unique de l'application
 css/styles.css          Styles (clair / sombre)
 js/cycle.js             Logique pure : épisodes de règles, prévisions, statistiques
-js/reminders.js         Planning des rappels et export iCalendar
+js/reminders.js         Export iCalendar (rappels dans l'agenda)
 js/storage.js           Lecture / écriture locale et validation des données
 js/backup.js            Export / import, chiffrement Web Crypto
 js/app.js               Interface
-sw.js                   Service worker (hors ligne, notifications)
+sw.js                   Service worker (hors ligne, mises à jour)
 manifest.webmanifest    Manifeste PWA
 icons/                  Icônes
 tests/                  Tests unitaires (node:test)

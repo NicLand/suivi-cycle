@@ -4,9 +4,9 @@ import {
 } from './cycle.js';
 import { load, save, clearAll, normalize, normalizeReminders } from './storage.js';
 import { exportBackup, inspectBackup, importBackup } from './backup.js';
-import { buildSchedule, buildICS, REMINDER_CACHE, REMINDER_KEY } from './reminders.js';
+import { buildICS } from './reminders.js';
 
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.3.0';
 
 const FLOWS = [['light', 'Léger'], ['medium', 'Moyen'], ['heavy', 'Abondant']];
 
@@ -73,7 +73,6 @@ function refresh() {
   renderToday();
   renderCalendar();
   renderStats();
-  syncReminderSchedule();
 }
 
 let toastTimer;
@@ -444,19 +443,6 @@ function clearDay() {
 }
 
 // ---------- Rappels ----------
-async function syncReminderSchedule() {
-  if (!('caches' in window)) return;
-  try {
-    const cache = await caches.open(REMINDER_CACHE);
-    const previous = await cache.match(REMINDER_KEY).then((r) => (r ? r.json() : null)).catch(() => null);
-    const schedule = buildSchedule(data, state, today);
-    schedule.shown = previous?.shown || {};
-    await cache.put(REMINDER_KEY, new Response(JSON.stringify(schedule), { headers: { 'Content-Type': 'application/json' } }));
-  } catch (err) {
-    console.warn('Planning des rappels non enregistré', err);
-  }
-}
-
 function fillReminders() {
   const f = $('#reminders-form');
   const r = data.settings.reminders;
@@ -474,61 +460,6 @@ function updateReminderFields() {
   f.elements.noticeDays.disabled = !f.elements.periodNotice.checked;
   f.elements.noticeTime.disabled = !f.elements.periodNotice.checked;
   f.elements.logTime.disabled = f.elements.logReminder.value === 'off';
-}
-
-async function notificationSupport() {
-  if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-    return { ok: false, text: 'Non disponibles dans ce navigateur. Utilisez l\'ajout à l\'agenda.' };
-  }
-  const reg = await navigator.serviceWorker.getRegistration();
-  if (!reg || !('periodicSync' in reg)) {
-    return { ok: false, text: 'Ce navigateur ne permet pas les rappels programmés sans serveur (c\'est le cas sur iPhone). Utilisez l\'ajout à l\'agenda.' };
-  }
-  if (Notification.permission === 'denied') {
-    return { ok: false, text: 'Notifications bloquées dans les réglages du navigateur.' };
-  }
-  const tags = await reg.periodicSync.getTags().catch(() => []);
-  if (Notification.permission === 'granted' && tags.includes('rappels')) {
-    return { ok: true, active: true, text: 'Activées. Le navigateur vérifie les rappels plusieurs fois par jour ; l\'heure exacte n\'est pas garantie.' };
-  }
-  return { ok: true, active: false, text: 'Nécessite d\'installer l\'application (menu du navigateur → Installer). Chrome ou Edge.' };
-}
-
-async function renderNotificationStatus() {
-  const st = await notificationSupport();
-  $('#notif-status').textContent = st.text;
-  const btn = $('#btn-notif');
-  btn.disabled = !st.ok;
-  btn.textContent = st.active ? 'Tester' : 'Activer';
-  btn.dataset.active = st.active ? '1' : '';
-}
-
-async function enableNotifications() {
-  const btn = $('#btn-notif');
-  const reg = await navigator.serviceWorker.ready;
-  if (btn.dataset.active) {
-    await reg.showNotification('Mon Cycle', { body: 'Les notifications fonctionnent.', icon: 'icons/icon-192.png', tag: 'mon-cycle-test' });
-    return;
-  }
-  const perm = await Notification.requestPermission();
-  if (perm !== 'granted') {
-    toast('Notifications refusées.');
-    return renderNotificationStatus();
-  }
-  try {
-    const status = await navigator.permissions.query({ name: 'periodic-background-sync' });
-    if (status.state !== 'granted') {
-      toast('Installez d\'abord l\'application sur l\'écran d\'accueil, puis réessayez.');
-      return renderNotificationStatus();
-    }
-    await reg.periodicSync.register('rappels', { minInterval: 4 * 60 * 60 * 1000 });
-    await syncReminderSchedule();
-    toast('Notifications activées.');
-  } catch (err) {
-    console.warn(err);
-    toast('Activation impossible dans ce navigateur. Utilisez l\'ajout à l\'agenda.');
-  }
-  renderNotificationStatus();
 }
 
 function exportICS() {
@@ -623,7 +554,6 @@ function showTab(tab) {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
-  if (tab === 'settings') renderNotificationStatus();
   window.scrollTo(0, 0);
 }
 
@@ -687,10 +617,8 @@ function init() {
     });
     fillReminders();
     persist();
-    toast('Rappels enregistrés. Pensez à réimporter le fichier agenda si vous l\'utilisez.');
+    exportICS();
   });
-  $('#btn-notif').addEventListener('click', enableNotifications);
-  $('#btn-ics').addEventListener('click', exportICS);
 
   $('#settings-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -723,12 +651,6 @@ function init() {
   route();
   refresh();
 
-  // Ouverture depuis la notification « Noter ma journée »
-  if (new URLSearchParams(location.search).has('saisie')) {
-    history.replaceState(null, '', location.pathname);
-    openDay(today);
-  }
-
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
     registerServiceWorker();
   }
@@ -742,6 +664,9 @@ function registerServiceWorker() {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') reg.update().catch(() => {});
     });
+    // Les notifications ont été retirées (1.3.0) : on nettoie les anciennes installations.
+    reg.periodicSync?.unregister('rappels').catch(() => {});
+    caches.delete('suivi-cycle-reminders').catch(() => {});
   }).catch((err) => console.warn('Service worker non enregistré', err));
 
   // Quand une nouvelle version prend la main, on recharge la page pour l'afficher.
