@@ -5,11 +5,20 @@
   --text: #3b1a33;
   --muted: #8c6a80;
   --line: #f7dfe5;
+  /* Couleur de base (thème) : surchargée par :root[data-theme=…] plus bas */
   --accent: #e8457f;
   --accent-2: #ff8a5c;
   --accent-contrast: #ffffff;
-  --grad: linear-gradient(135deg, #f0457f 0%, #ff7a64 100%);
-  --grad-soft: linear-gradient(135deg, #ffe3ec 0%, #ffeedd 100%);
+  --grad-a: #f0457f;
+  --grad-b: #ff7a64;
+  --grad-soft-a: #ffe3ec;
+  --grad-soft-b: #ffeedd;
+  --halo: #ffe1ea;
+  --glow-rgb: 240 69 127;
+  --grad: linear-gradient(135deg, var(--grad-a) 0%, var(--grad-b) 100%);
+  --grad-soft: linear-gradient(135deg, var(--grad-soft-a) 0%, var(--grad-soft-b) 100%);
+  /* Règles : toujours rouge corail, quel que soit le thème */
+  --period-grad: linear-gradient(135deg, #f0457f 0%, #ff7a64 100%);
   --period: #ff4f6d;
   --period-soft: #ffdbe2;
   --predicted: #ff8fa3;
@@ -17,7 +26,7 @@
   --badge-soft: #d7f7ef;
   --danger: #c62828;
   --radius: 20px;
-  --shadow: 0 1px 2px rgb(232 69 127 / .06), 0 8px 24px rgb(232 69 127 / .10);
+  --shadow: 0 1px 2px rgb(var(--glow-rgb) / .06), 0 8px 24px rgb(var(--glow-rgb) / .10);
   --tabbar-h: 64px;
   color-scheme: light dark;
 }
@@ -33,8 +42,12 @@
     --accent: #ff6f9f;
     --accent-2: #ff9a6c;
     --accent-contrast: #ffffff;
-    --grad: linear-gradient(135deg, #e23d79 0%, #ff7058 100%);
-    --grad-soft: linear-gradient(135deg, #3d1f3a 0%, #3e2630 100%);
+    --grad-a: #e23d79;
+    --grad-b: #ff7058;
+    --grad-soft-a: #3d1f3a;
+    --grad-soft-b: #3e2630;
+    --halo: #4a1f45;
+    --period-grad: linear-gradient(135deg, #e23d79 0%, #ff7058 100%);
     --period: #ff5c79;
     --period-soft: #5a2338;
     --predicted: #ff8fa3;
@@ -288,7 +301,7 @@ legend { font-weight: 700; font-size: .85rem; color: var(--muted); text-transfor
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.actionable.show { pointer-events: auto; display: flex; align-items: center; gap: 14px; }
 .toast button { appearance: none; border: 0; background: none; color: var(--accent); font-weight: 700; cursor: pointer; padding: 4px 2px; filter: brightness(1.4); }
-@media (prefers-color-scheme: dark) { .toast button { filter: none; color: #e8457f; } }
+@media (prefers-color-scheme: dark) { .toast button { filter: none; color: var(--accent); } }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
@@ -338,13 +351,10 @@ input:disabled, select:disabled { opacity: .5; }
 .upcoming .hint { margin: 10px 0 0; }
 
 /* ---------- Palette vive ---------- */
-body { background: var(--bg) radial-gradient(120% 60% at 50% -10%, #ffe1ea 0%, transparent 60%) no-repeat; }
-@media (prefers-color-scheme: dark) {
-  body { background: var(--bg) radial-gradient(120% 60% at 50% -10%, #4a1f45 0%, transparent 60%) no-repeat; }
-}
+body { background: var(--bg) radial-gradient(120% 60% at 50% -10%, var(--halo) 0%, transparent 60%) no-repeat; }
 
 /* Carte du jour en dégradé */
-.hero { background: var(--grad); border: 0; color: #fff; box-shadow: 0 10px 30px rgb(240 69 127 / .30); }
+.hero { background: var(--grad); border: 0; color: #fff; box-shadow: 0 10px 30px rgb(var(--glow-rgb) / .30); }
 .hero .ring-track { stroke: rgb(255 255 255 / .28); }
 .hero .ring-value, .hero .ring[data-phase] .ring-value { stroke: #fff; }
 .hero .ring-small { color: rgb(255 255 255 / .85); }
@@ -352,12 +362,13 @@ body { background: var(--bg) radial-gradient(120% 60% at 50% -10%, #ffe1ea 0%, t
 .hero .subline { color: rgb(255 255 255 / .9); }
 
 /* Boutons */
-.btn.primary { background: var(--grad); border: 0; box-shadow: 0 6px 16px rgb(240 69 127 / .28); }
+.btn.primary { background: var(--grad); border: 0; box-shadow: 0 6px 16px rgb(var(--glow-rgb) / .28); }
 .btn.primary:hover { filter: brightness(1.05) saturate(1.05); }
 .link-btn { color: var(--accent); }
 
 /* Flux et symptômes */
 .seg[aria-checked="true"] { background: var(--grad); }
+#today-flow .seg[aria-checked="true"], #flow-chips .seg[aria-checked="true"] { background: var(--period-grad); }
 .seg { color: var(--text); }
 .seg.flow-light { --dot: #ff8fa3; }
 .seg.flow-medium { --dot: #ff5c79; }
@@ -370,19 +381,21 @@ body { background: var(--bg) radial-gradient(120% 60% at 50% -10%, #ffe1ea 0%, t
 
 /* Prochaines règles */
 .upcoming { background: var(--grad-soft); border-color: transparent; }
-.upcoming li { border-top-color: rgb(232 69 127 / .15); }
+.upcoming li { border-top-color: rgb(var(--glow-rgb) / .15); }
 .upcoming .when { color: var(--accent); font-weight: 600; }
 
 /* Calendrier */
-.day.period { background: var(--grad); }
+.day.period { background: var(--period-grad); }
 .day.predicted { background: var(--surface); box-shadow: inset 0 0 0 2px var(--predicted); color: var(--accent); }
 .day.today { outline-color: var(--accent); }
-.sw-period { background: var(--grad); }
+.sw-period { background: var(--period-grad); }
 
 /* Historique */
 .stat:first-child { background: var(--grad); color: #fff; border: 0; }
 .stat:first-child .label, .stat:first-child .sub, .stat:first-child .value small { color: rgb(255 255 255 / .88); }
 .chart .bar { fill: url(#bar-grad); opacity: 1; }
+.chart .stop-a { stop-color: var(--grad-a); }
+.chart .stop-b { stop-color: var(--grad-b); }
 .chart .avg { stroke: var(--accent-2); }
 
 /* Barre d'onglets */
@@ -412,3 +425,69 @@ body { background: var(--bg) radial-gradient(120% 60% at 50% -10%, #ffe1ea 0%, t
 .agenda-detail { font-weight: 400; font-size: .88rem; color: var(--muted); }
 #btn-apple { width: 100%; }
 #btn-ics-file { justify-self: start; padding-left: 0; }
+
+/* ---------- Thèmes (couleur de base, Réglages → Apparence) ----------
+   « framboise » est le thème par défaut (variables de :root). */
+:root[data-theme="lavande"] {
+  --grad-a: #7c3aed; --grad-b: #c06ce0; --accent: #7c3aed; --accent-2: #c06ce0;
+  --grad-soft-a: #efe6ff; --grad-soft-b: #fbe8f7; --halo: #e9ddff; --glow-rgb: 124 58 237;
+  --bg: #f9f6ff; --surface-2: #f1ebff; --line: #e6ddf8;
+}
+:root[data-theme="ocean"] {
+  --grad-a: #0e7fa8; --grad-b: #3b6fe0; --accent: #0b7499; --accent-2: #3b6fe0;
+  --grad-soft-a: #ddf2f9; --grad-soft-b: #e3ebfd; --halo: #d5eef8; --glow-rgb: 14 127 168;
+  --bg: #f3f9fc; --surface-2: #e4f2f8; --line: #d4e8f0;
+}
+:root[data-theme="menthe"] {
+  --grad-a: #0b8a6d; --grad-b: #22a374; --accent: #0b7d63; --accent-2: #22a374;
+  --grad-soft-a: #daf4ea; --grad-soft-b: #e6f6dc; --halo: #d3f1e4; --glow-rgb: 11 138 109;
+  --bg: #f3fbf7; --surface-2: #e3f5ec; --line: #d2ebdf;
+}
+:root[data-theme="soleil"] {
+  --grad-a: #e8590c; --grad-b: #f08c00; --accent: #c2410c; --accent-2: #f08c00;
+  --grad-soft-a: #ffe9d6; --grad-soft-b: #fff3cc; --halo: #ffe4c4; --glow-rgb: 232 89 12;
+  --bg: #fff8f1; --surface-2: #ffefdd; --line: #f7e0c6;
+}
+:root[data-theme="prune"] {
+  --grad-a: #8a3f6d; --grad-b: #b5568f; --accent: #8a3f6d; --accent-2: #b5568f;
+  --grad-soft-a: #f4e3ed; --grad-soft-b: #f8ebe6; --halo: #f0e0e9; --glow-rgb: 138 63 109;
+  --bg: #fbf6f3; --surface-2: #f4ece8; --line: #eadfda;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="lavande"] {
+    --grad-a: #7c4ddb; --grad-b: #b45ad6; --accent: #b99bff; --accent-2: #e09af0;
+    --grad-soft-a: #2d2248; --grad-soft-b: #38223f; --halo: #3a2a66;
+    --bg: #18132a; --surface: #231c3a; --surface-2: #2f2650; --line: #3b3160;
+  }
+  :root[data-theme="ocean"] {
+    --grad-a: #0f7aa0; --grad-b: #3a63cf; --accent: #5cc6ea; --accent-2: #8fa8ff;
+    --grad-soft-a: #132f3d; --grad-soft-b: #1a2648; --halo: #123a4e;
+    --bg: #0e1820; --surface: #15232e; --surface-2: #1d313e; --line: #27404f;
+  }
+  :root[data-theme="menthe"] {
+    --grad-a: #0c8468; --grad-b: #1f9a6c; --accent: #4fd6a8; --accent-2: #8de08a;
+    --grad-soft-a: #123329; --grad-soft-b: #1b3322; --halo: #123f33;
+    --bg: #0e1a16; --surface: #152620; --surface-2: #1d342b; --line: #284438;
+  }
+  :root[data-theme="soleil"] {
+    --grad-a: #d9530d; --grad-b: #e08300; --accent: #ffa25c; --accent-2: #ffc94d;
+    --grad-soft-a: #3d2617; --grad-soft-b: #3d3015; --halo: #4a2c12;
+    --bg: #1d150e; --surface: #2a1f15; --surface-2: #382a1d; --line: #473626;
+  }
+  :root[data-theme="prune"] {
+    --grad-a: #8a3f6d; --grad-b: #a84f84; --accent: #e39ac6; --accent-2: #f0b4d4;
+    --grad-soft-a: #33202d; --grad-soft-b: #382530; --halo: #3b2034;
+    --bg: #1d1720; --surface: #282029; --surface-2: #322833; --line: #3d323e;
+  }
+}
+
+/* Sélecteur de couleur */
+.themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.theme-opt {
+  appearance: none; border: 2px solid transparent; background: var(--surface); border-radius: 16px;
+  padding: 10px 6px 8px; display: grid; justify-items: center; gap: 6px; cursor: pointer;
+  font-size: .85rem; font-weight: 600; color: var(--text);
+}
+.theme-opt .swatch { width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 0 0 3px rgb(255 255 255 / .35); }
+.theme-opt[aria-checked="true"] { border-color: var(--accent); background: var(--surface-2); }
+.theme-opt[aria-checked="true"] .swatch { box-shadow: inset 0 0 0 3px rgb(255 255 255 / .35), 0 0 0 3px var(--surface), 0 0 0 5px var(--accent); }

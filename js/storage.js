@@ -1,5 +1,6 @@
 // Stockage local (localStorage). Aucune donnée ne quitte l'appareil.
 import { DEFAULT_SETTINGS, cleanEntry } from './cycle.js';
+import { THEME_IDS, DEFAULT_THEME } from './themes.js';
 
 const KEY = 'suivi-cycle:data';
 export const SCHEMA_VERSION = 2;
@@ -17,7 +18,7 @@ export const DEFAULT_REMINDERS = Object.freeze({
 export function emptyData() {
   return {
     version: SCHEMA_VERSION,
-    settings: { ...DEFAULT_SETTINGS, reminders: { ...DEFAULT_REMINDERS } },
+    settings: { ...DEFAULT_SETTINGS, theme: DEFAULT_THEME, reminders: { ...DEFAULT_REMINDERS } },
     days: {},
   };
 }
@@ -52,6 +53,7 @@ export function normalize(raw) {
   data.settings.cycleLength = clampInt(s.cycleLength, 15, 90, DEFAULT_SETTINGS.cycleLength);
   data.settings.periodLength = clampInt(s.periodLength, 1, 15, DEFAULT_SETTINGS.periodLength);
   data.settings.reminders = normalizeReminders(s.reminders);
+  data.settings.theme = THEME_IDS.includes(s.theme) ? s.theme : DEFAULT_THEME;
 
   const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
   for (const [date, entry] of Object.entries(raw.days)) {

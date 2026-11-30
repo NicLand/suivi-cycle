@@ -1,6 +1,6 @@
 // Service worker : fonctionnement hors ligne.
 // Pensez à incrémenter CACHE à chaque nouvelle version publiée.
-const CACHE = 'suivi-cycle-v1.4.0';
+const CACHE = 'suivi-cycle-v1.5.0';
 
 const ASSETS = [
   './',
@@ -11,6 +11,8 @@ const ASSETS = [
   './js/storage.js',
   './js/backup.js',
   './js/reminders.js',
+  './js/themes.js',
+  './js/theme-boot.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',

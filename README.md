@@ -17,7 +17,7 @@ Application web progressive (PWA) de suivi du cycle menstruel, **100 % locale** 
 4. **Rappels** : une alarme quelques jours avant les règles prévues et un rappel de saisie, via l'agenda du téléphone (voir ci-dessous).
 5. **Historique** : durée moyenne du cycle et des règles, régularité, graphique et détail des derniers cycles.
 
-Également : sauvegarde JSON avec chiffrement facultatif par mot de passe (AES-GCM 256, PBKDF2-SHA256, 310 000 itérations), thème clair / sombre automatique, fonctionnement hors ligne.
+Également : **choix de la couleur de base** (Framboise, Lavande, Océan, Menthe, Soleil, Prune ; les jours de règles restent en rouge corail), sauvegarde JSON avec chiffrement facultatif par mot de passe (AES-GCM 256, PBKDF2-SHA256, 310 000 itérations), thème clair / sombre automatique, fonctionnement hors ligne.
 
 ## Méthode de calcul
 
@@ -64,7 +64,7 @@ python3 -m http.server 8080
 # puis ouvrir http://localhost:8080
 ```
 
-Tests (Node.js 18 ou plus, sans dépendance) : logique de cycle, fichier iCalendar et liens Google Agenda.
+Tests (Node.js 18 ou plus, sans dépendance) : logique de cycle, fichier iCalendar, liens Google Agenda et réglages.
 
 ```bash
 npm test
@@ -90,11 +90,13 @@ Le service worker va chercher la page, les scripts et les styles **en ligne d'ab
 
 ```
 index.html              Page unique de l'application
-css/styles.css          Styles (clair / sombre)
+css/styles.css          Styles (clair / sombre, thèmes de couleur)
 js/cycle.js             Logique pure : épisodes de règles, prévisions, statistiques
 js/reminders.js         Rappels : fichier iCalendar et liens Google Agenda
 js/storage.js           Lecture / écriture locale et validation des données
 js/backup.js            Export / import, chiffrement Web Crypto
+js/themes.js            Liste des couleurs de base
+js/theme-boot.js        Applique la couleur avant l'affichage (évite un flash)
 js/app.js               Interface
 sw.js                   Service worker (hors ligne, mises à jour)
 manifest.webmanifest    Manifeste PWA
@@ -110,6 +112,7 @@ tests/                  Tests unitaires (node:test)
   "settings": {
     "cycleLength": 28,
     "periodLength": 5,
+    "theme": "framboise",
     "reminders": {
       "periodNotice": true, "noticeDays": 2, "noticeTime": "09:00",
       "logReminder": "period", "logTime": "20:00", "discreet": false,

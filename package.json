@@ -1,6 +1,6 @@
 {
   "name": "suivi-cycle",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Application web (PWA) de suivi du cycle menstruel, 100 % locale et hors ligne.",
   "private": true,
   "type": "module",

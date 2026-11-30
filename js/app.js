@@ -5,8 +5,9 @@ import {
 import { load, save, clearAll, normalize, normalizeReminders } from './storage.js';
 import { exportBackup, inspectBackup, importBackup } from './backup.js';
 import { buildICS, googleCalendarLinks } from './reminders.js';
+import { THEMES, DEFAULT_THEME } from './themes.js';
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 
 const FLOWS = [['light', 'Léger'], ['medium', 'Moyen'], ['heavy', 'Abondant']];
 
@@ -74,6 +75,7 @@ function refresh() {
   renderCalendar();
   renderStats();
   renderAgenda();
+  applyTheme();
 }
 
 let toastTimer;
@@ -338,7 +340,7 @@ function renderChart(cycles, avg) {
   const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Durée des ${cycles.length} derniers cycles, moyenne ${Math.round(avg)} jours` });
   const defs = svg('defs');
   const grad = svg('linearGradient', { id: 'bar-grad', x1: '0', y1: '0', x2: '0', y2: '1' });
-  grad.append(svg('stop', { offset: '0%', 'stop-color': '#f0457f' }), svg('stop', { offset: '100%', 'stop-color': '#ff8a5c' }));
+  grad.append(svg('stop', { offset: '0%', class: 'stop-a' }), svg('stop', { offset: '100%', class: 'stop-b' }));
   defs.append(grad);
   root.append(defs);
   const ya = yOf(avg);
@@ -408,6 +410,36 @@ function buildAppChoice() {
     const b = e.target.closest('.seg');
     if (!b) return;
     data.settings.reminders = { ...data.settings.reminders, calendarApp: b.dataset.value };
+    persist();
+  });
+}
+
+// ---------- Apparence ----------
+function applyTheme() {
+  const id = data.settings.theme || DEFAULT_THEME;
+  if (id === DEFAULT_THEME) document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', id);
+  // Couleur de la barre d'état du navigateur
+  const t = THEMES.find((x) => x.id === id) || THEMES[0];
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    meta.setAttribute('content', meta.media.includes('dark') ? t.bgDark : t.bg);
+  }
+  for (const b of document.querySelectorAll('#theme-picker .theme-opt')) {
+    b.setAttribute('aria-checked', String(b.dataset.value === id));
+  }
+}
+
+function buildThemePicker() {
+  const box = $('#theme-picker');
+  for (const t of THEMES) {
+    const swatch = el('span', { class: 'swatch', 'aria-hidden': 'true' });
+    swatch.style.setProperty('background', `linear-gradient(135deg, ${t.a}, ${t.b})`);
+    box.append(el('button', { type: 'button', class: 'theme-opt', role: 'radio', 'aria-checked': 'false', 'data-value': t.id }, swatch, t.label));
+  }
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('.theme-opt');
+    if (!b) return;
+    data.settings.theme = b.dataset.value;
     persist();
   });
 }
@@ -646,6 +678,7 @@ function init() {
   buildSegmented($('#flow-chips'));
   buildChips($('#today-symptoms'), SYMPTOMS, toggleTodaySymptom);
   buildChips($('#symptom-chips'), SYMPTOMS);
+  buildThemePicker();
   fillSettings();
 
   document.querySelector('.tabbar').addEventListener('click', (e) => {
