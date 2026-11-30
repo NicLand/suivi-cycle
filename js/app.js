@@ -6,7 +6,7 @@ import { load, save, clearAll, normalize, normalizeReminders } from './storage.j
 import { exportBackup, inspectBackup, importBackup } from './backup.js';
 import { buildSchedule, buildICS, REMINDER_CACHE, REMINDER_KEY } from './reminders.js';
 
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.2.0';
 
 const FLOWS = [['light', 'Léger'], ['medium', 'Moyen'], ['heavy', 'Abondant']];
 
@@ -336,6 +336,11 @@ function renderChart(cycles, avg) {
   const yOf = (v) => pad.t + (H - pad.t - pad.b) * (1 - v / max);
 
   const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Durée des ${cycles.length} derniers cycles, moyenne ${Math.round(avg)} jours` });
+  const defs = svg('defs');
+  const grad = svg('linearGradient', { id: 'bar-grad', x1: '0', y1: '0', x2: '0', y2: '1' });
+  grad.append(svg('stop', { offset: '0%', 'stop-color': '#f0457f' }), svg('stop', { offset: '100%', 'stop-color': '#ff8a5c' }));
+  defs.append(grad);
+  root.append(defs);
   const ya = yOf(avg);
   root.append(svg('line', { class: 'avg', x1: pad.l, x2: W - pad.r, y1: ya, y2: ya }));
   cycles.forEach((c, i) => {
