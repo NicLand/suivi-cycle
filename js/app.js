@@ -4,9 +4,9 @@ import {
 } from './cycle.js';
 import { load, save, clearAll, normalize, normalizeReminders } from './storage.js';
 import { exportBackup, inspectBackup, importBackup } from './backup.js';
-import { buildICS } from './reminders.js';
+import { buildICS, googleCalendarLinks } from './reminders.js';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 
 const FLOWS = [['light', 'Léger'], ['medium', 'Moyen'], ['heavy', 'Abondant']];
 
@@ -73,6 +73,7 @@ function refresh() {
   renderToday();
   renderCalendar();
   renderStats();
+  renderAgenda();
 }
 
 let toastTimer;
@@ -402,6 +403,15 @@ function readChips(container) {
   return [...container.querySelectorAll('.chip[aria-pressed="true"]')].map((c) => c.dataset.value);
 }
 
+function buildAppChoice() {
+  $('#calendar-app').addEventListener('click', (e) => {
+    const b = e.target.closest('.seg');
+    if (!b) return;
+    data.settings.reminders = { ...data.settings.reminders, calendarApp: b.dataset.value };
+    persist();
+  });
+}
+
 // ---------- Éditeur d'une journée ----------
 function openDay(date) {
   if (date > today) {
@@ -462,13 +472,74 @@ function updateReminderFields() {
   f.elements.logTime.disabled = f.elements.logReminder.value === 'off';
 }
 
-function exportICS() {
-  if (!state.current) {
-    toast('Notez d\'abord le début de vos règles pour obtenir des prévisions.');
-    return;
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function calendarApp() {
+  return data.settings.reminders.calendarApp || (IS_IOS ? 'apple' : 'google');
+}
+
+function nowMinutes() {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
+
+function renderAgenda() {
+  const app = calendarApp();
+  setSegmented($('#calendar-app'), app);
+  const ready = !!state.current;
+  $('#agenda-empty').hidden = ready;
+  $('#agenda-apple').hidden = !ready || app !== 'apple';
+  $('#agenda-google').hidden = !ready || app !== 'google';
+  $('#btn-ics-file').hidden = !ready;
+  if (!ready || app !== 'google') return;
+
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  const links = googleCalendarLinks(data, state, today, nowMinutes(), tz);
+  const box = $('#google-links');
+  box.replaceChildren();
+  for (const l of links) {
+    box.append(el('a', { class: 'btn agenda-link', href: l.url, target: '_blank', rel: 'noopener noreferrer' },
+      el('span', { class: 'agenda-label', text: l.label }),
+      el('span', { class: 'agenda-detail', text: l.detail })));
   }
+  if (!links.length) box.append(el('p', { class: 'hint', text: 'Aucun rappel activé ci-dessus.' }));
+}
+
+/** iPhone : ouvre le fichier dans Safari, qui propose « Ajouter tout » à Calendrier. */
+function openInAppleCalendar() {
+  const url = URL.createObjectURL(new Blob([buildICS(data, state, today)], { type: 'text/calendar' }));
+  if (IS_IOS) {
+    location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } else {
+    // Sur Mac ou ordinateur : téléchargement, à ouvrir avec Calendrier.
+    const a = el('a', { href: url, download: 'mon-cycle-rappels.ics' });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Fichier téléchargé : ouvrez-le pour l\'ajouter à Calendrier.');
+  }
+}
+
+function downloadICS() {
   downloadFile('mon-cycle-rappels.ics', buildICS(data, state, today), 'text/calendar');
-  toast('Fichier agenda téléchargé : ouvrez-le pour l\'ajouter à votre agenda.');
+  toast('Fichier .ics téléchargé : ouvrez-le avec votre application d\'agenda.');
+}
+
+function saveReminders() {
+  const f = $('#reminders-form');
+  data.settings.reminders = normalizeReminders({
+    ...data.settings.reminders,
+    periodNotice: f.elements.periodNotice.checked,
+    noticeDays: f.elements.noticeDays.value,
+    noticeTime: f.elements.noticeTime.value,
+    logReminder: f.elements.logReminder.value,
+    logTime: f.elements.logTime.value,
+    discreet: f.elements.discreet.checked,
+  });
+  persist();
 }
 
 // ---------- Réglages et sauvegarde ----------
@@ -554,6 +625,7 @@ function showTab(tab) {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
+  if (tab === 'settings') renderAgenda(); // heure courante : un rappel du jour peut être passé
   window.scrollTo(0, 0);
 }
 
@@ -603,22 +675,16 @@ function init() {
   $('#day-save').addEventListener('click', saveDay);
   $('#day-clear').addEventListener('click', clearDay);
 
-  $('#reminders-form').addEventListener('change', updateReminderFields);
-  $('#reminders-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const f = e.target;
-    data.settings.reminders = normalizeReminders({
-      periodNotice: f.elements.periodNotice.checked,
-      noticeDays: f.elements.noticeDays.value,
-      noticeTime: f.elements.noticeTime.value,
-      logReminder: f.elements.logReminder.value,
-      logTime: f.elements.logTime.value,
-      discreet: f.elements.discreet.checked,
-    });
-    fillReminders();
-    persist();
-    exportICS();
+  // Réglages des rappels enregistrés à chaque modification
+  $('#reminders-form').addEventListener('change', (e) => {
+    if (!e.target.name) return;
+    updateReminderFields();
+    saveReminders();
   });
+  $('#reminders-form').addEventListener('submit', (e) => e.preventDefault());
+  buildAppChoice();
+  $('#btn-apple').addEventListener('click', openInAppleCalendar);
+  $('#btn-ics-file').addEventListener('click', downloadICS);
 
   $('#settings-form').addEventListener('submit', (e) => {
     e.preventDefault();

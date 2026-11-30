@@ -35,19 +35,18 @@ Application web progressive (PWA) de suivi du cycle menstruel, **100 % locale** 
 
 Sans serveur, une application web ne peut pas programmer une notification à heure fixe : c'est impossible sur iPhone, et sur Android le navigateur ne réveille l'application qu'au mieux deux fois par jour, à un moment qu'il choisit. Les rappels passent donc par **l'agenda du téléphone**, qui les déclenche à l'heure exacte.
 
-Dans **Réglages → Rappels**, « Ajouter à mon agenda » enregistre les réglages et télécharge un fichier `.ics` contenant :
+Dans **Réglages → Rappels** : jours et heure du rappel avant les règles, rappel de saisie (aucun, pendant les règles, tous les jours) et son heure, textes discrets. Les réglages sont enregistrés à chaque modification. Puis **Ajouter à mon agenda**, avec le choix de l'agenda (présélectionné selon le téléphone) :
 
-- les 6 prochaines règles prévues, avec une alarme N jours avant à l'heure choisie ;
-- le rappel de saisie : aucun, tous les jours, ou seulement pendant les règles prévues.
-
-| Téléphone | Import |
+| Agenda | Fonctionnement |
 |---|---|
-| iPhone | Ouvrir le fichier téléchargé, puis « Ajouter tout » dans Calendrier. |
-| Android, Google Agenda | L'application ne sait pas ouvrir le fichier. Sur calendar.google.com : créer un agenda « Mon Cycle », régler ses notifications par défaut (événements sur la journée : 2 jours avant à 9 h ; autres : au moment de l'événement), puis Paramètres → Importer. Google Agenda ignore souvent les alarmes contenues dans le fichier : ce sont ces réglages qui déclenchent les rappels. |
+| **Calendrier (iPhone)** | Un bouton ouvre un fichier `.ics` ; Safari propose « Ajouter tout ». Il contient les 6 prochaines règles prévues avec une alarme N jours avant à l'heure choisie, et le rappel de saisie avec son alarme. Aucun compte Google nécessaire. |
+| **Google Agenda (Android)** | Un bouton par rappel ouvre Google Agenda avec l'événement prérempli (date, heure, répétition) : il suffit de toucher « Enregistrer ». Rappel avant les règles : événement à l'heure choisie, N jours avant les prochaines règles prévues. Rappel de saisie : événement répété chaque jour, ou chaque jour des prochaines règles (ou des règles en cours). La notification suit le réglage par défaut de Google Agenda. |
 
-Les prévisions évoluent : refaire « Ajouter à mon agenda » après chaque début de règles. Les identifiants des événements sont stables, ce qui permet à la plupart des agendas de les mettre à jour au lieu de les dupliquer.
+Pour un autre agenda, un lien permet de télécharger le fichier `.ics`.
 
-L'option **Textes discrets** remplace le mot « règles » par « Mon Cycle » dans l'agenda, utile pour un agenda partagé ou l'écran verrouillé.
+Les prévisions évoluent : refaire « Ajouter à mon agenda » après chaque début de règles.
+
+L'option **Textes discrets** remplace le mot « règles » par « Mon Cycle », utile pour un agenda partagé ou l'écran verrouillé. Les liens Google Agenda transmettent le titre et les dates de l'événement à Google ; le fichier `.ics` reste sur l'appareil jusqu'à l'import.
 
 ## Confidentialité
 
@@ -65,7 +64,7 @@ python3 -m http.server 8080
 # puis ouvrir http://localhost:8080
 ```
 
-Tests (Node.js 18 ou plus, sans dépendance) : logique de cycle et format iCalendar.
+Tests (Node.js 18 ou plus, sans dépendance) : logique de cycle, fichier iCalendar et liens Google Agenda.
 
 ```bash
 npm test
@@ -93,7 +92,7 @@ Le service worker va chercher la page, les scripts et les styles **en ligne d'ab
 index.html              Page unique de l'application
 css/styles.css          Styles (clair / sombre)
 js/cycle.js             Logique pure : épisodes de règles, prévisions, statistiques
-js/reminders.js         Export iCalendar (rappels dans l'agenda)
+js/reminders.js         Rappels : fichier iCalendar et liens Google Agenda
 js/storage.js           Lecture / écriture locale et validation des données
 js/backup.js            Export / import, chiffrement Web Crypto
 js/app.js               Interface
@@ -113,7 +112,8 @@ tests/                  Tests unitaires (node:test)
     "periodLength": 5,
     "reminders": {
       "periodNotice": true, "noticeDays": 2, "noticeTime": "09:00",
-      "logReminder": "period", "logTime": "20:00", "discreet": false
+      "logReminder": "period", "logTime": "20:00", "discreet": false,
+      "calendarApp": "apple"
     }
   },
   "days": {

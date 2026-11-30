@@ -1,5 +1,6 @@
-// Rappels : export iCalendar (.ics). L'agenda du téléphone déclenche les alarmes,
-// ce qui fonctionne sur iPhone comme sur Android, sans serveur.
+// Rappels via l'agenda du téléphone, sans serveur :
+// - fichier iCalendar (.ics) avec alarmes, ouvert dans Calendrier sur iPhone ;
+// - liens préremplis « Ajouter à Google Agenda » pour Android.
 import { addDays, diffDays } from './cycle.js';
 
 const toMinutes = (hhmm) => {
@@ -121,7 +122,23 @@ export function buildICS(data, state, today, now = new Date()) {
       'END:VEVENT',
     );
   } else if (r.logReminder === 'period') {
-    upcoming.forEach((p, i) => {
+    if (state.current?.inPeriod) {
+      const count = Math.max(1, state.stats.avgPeriod - state.current.cycleDay + 1);
+      lines.push(
+        'BEGIN:VEVENT',
+        'UID:saisie-en-cours@mon-cycle',
+        `DTSTAMP:${stamp}`,
+        `DTSTART:${icsDateTime(today, r.logTime)}`,
+        'DURATION:PT5M',
+        `RRULE:FREQ=DAILY;COUNT=${count}`,
+        `SUMMARY:${icsEscape(t.eventLog)}`,
+        'TRANSP:TRANSPARENT',
+        'CLASS:PRIVATE',
+        ...alarm('PT0M', t.logAlarm),
+        'END:VEVENT',
+      );
+    }
+    upcoming.filter((p) => p.start > today).forEach((p, i) => {
       const first = p.start < today ? today : p.start;
       const count = diffDays(first, p.end) + 1;
       lines.push(
@@ -142,4 +159,100 @@ export function buildICS(data, state, today, now = new Date()) {
 
   lines.push('END:VCALENDAR');
   return lines.map(fold).join('\r\n') + '\r\n';
+}
+
+// ---------- Google Agenda (liens préremplis) ----------
+
+const GOOGLE_TEMPLATE = 'https://calendar.google.com/calendar/render';
+const fmtDay = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+const dayLabel = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return fmtDay.format(new Date(Date.UTC(y, m - 1, d)));
+};
+const hourLabel = (hhmm) => {
+  const [h, m] = hhmm.split(':');
+  return `${Number(h)} h${m === '00' ? '' : ` ${m}`}`;
+};
+
+function googleUrl({ text, details, date, time, minutes = 10, recur, tz }) {
+  const end = toMinutes(time) + minutes;
+  const endTime = `${String(Math.floor(end / 60) % 24).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text,
+    details,
+    dates: `${icsDateTime(date, time)}/${icsDateTime(date, endTime)}`,
+  });
+  if (recur) params.set('recur', recur);
+  if (tz) params.set('ctz', tz);
+  return `${GOOGLE_TEMPLATE}?${params}`;
+}
+
+/** Jours de règles (en cours ou prévues) à partir d'aujourd'hui, pour le rappel de saisie. */
+function nextPeriodDays(state, today) {
+  if (state.current?.inPeriod) {
+    const remaining = Math.max(1, state.stats.avgPeriod - state.current.cycleDay + 1);
+    return { first: today, count: remaining };
+  }
+  const p = state.predictions.find((x) => x.end >= today);
+  if (!p) return null;
+  const first = p.start < today ? today : p.start;
+  return { first, count: diffDays(first, p.end) + 1 };
+}
+
+/**
+ * Liens « Ajouter à Google Agenda » : un événement prérempli par rappel, à enregistrer
+ * d'un geste. La notification suit le réglage par défaut de Google Agenda.
+ * @returns {{kind: string, label: string, detail: string, url: string}[]}
+ */
+export function googleCalendarLinks(data, state, today, nowMinutes = 0, tz = '') {
+  const r = data.settings.reminders;
+  const t = reminderTexts(r.discreet);
+  const links = [];
+
+  if (r.periodNotice) {
+    // Première prévision dont la date de rappel n'est pas encore passée.
+    const target = state.predictions.find((p) => {
+      const d = addDays(p.start, -r.noticeDays);
+      return d > today || (d === today && toMinutes(r.noticeTime) > nowMinutes);
+    });
+    if (target) {
+      const date = addDays(target.start, -r.noticeDays);
+      const range = `du ${dayLabel(target.start)} au ${dayLabel(target.end)}`;
+      links.push({
+        kind: 'period',
+        label: 'Rappel avant les règles',
+        detail: `${dayLabel(date)} à ${hourLabel(r.noticeTime)}`,
+        url: googleUrl({
+          text: r.discreet ? t.eventPeriod : `Règles prévues ${range}`,
+          details: r.discreet ? 'Rappel Mon Cycle' : `${t.periodAlarm(r.noticeDays)} Prévision Mon Cycle : ${range}.`,
+          date, time: r.noticeTime, tz,
+        }),
+      });
+    }
+  }
+
+  if (r.logReminder === 'daily') {
+    const date = toMinutes(r.logTime) > nowMinutes ? today : addDays(today, 1);
+    links.push({
+      kind: 'log',
+      label: 'Rappel de saisie',
+      detail: `tous les jours à ${hourLabel(r.logTime)}`,
+      url: googleUrl({ text: t.eventLog, details: t.logAlarm, date, time: r.logTime, minutes: 5, recur: 'RRULE:FREQ=DAILY', tz }),
+    });
+  } else if (r.logReminder === 'period') {
+    const span = nextPeriodDays(state, today);
+    if (span) {
+      links.push({
+        kind: 'log',
+        label: 'Rappel de saisie',
+        detail: `${span.count} jour${span.count > 1 ? 's' : ''} à partir du ${dayLabel(span.first)}, à ${hourLabel(r.logTime)}`,
+        url: googleUrl({
+          text: t.eventLog, details: t.logAlarm, date: span.first, time: r.logTime, minutes: 5,
+          recur: `RRULE:FREQ=DAILY;COUNT=${span.count}`, tz,
+        }),
+      });
+    }
+  }
+  return links;
 }

@@ -11,6 +11,7 @@ export const DEFAULT_REMINDERS = Object.freeze({
   logReminder: 'period', // 'off' | 'daily' | 'period' (pendant les règles en cours ou prévues)
   logTime: '20:00',
   discreet: false, // textes neutres (écran verrouillé, agenda partagé)
+  calendarApp: '', // 'apple' | 'google' ; vide = selon l'appareil
 });
 
 export function emptyData() {
@@ -37,6 +38,7 @@ export function normalizeReminders(r = {}) {
     logReminder: ['off', 'daily', 'period'].includes(r.logReminder) ? r.logReminder : d.logReminder,
     logTime: TIME_RE.test(r.logTime) ? r.logTime : d.logTime,
     discreet: typeof r.discreet === 'boolean' ? r.discreet : d.discreet,
+    calendarApp: ['apple', 'google'].includes(r.calendarApp) ? r.calendarApp : '',
   };
 }
 

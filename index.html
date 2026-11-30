@@ -144,13 +144,28 @@
           </label>
         </div>
         <label class="switch"><input type="checkbox" name="discreet"> Textes discrets (sans le mot «&nbsp;règles&nbsp;»)</label>
-        <button class="btn primary" type="submit">Ajouter à mon agenda</button>
-        <p class="hint">Les prévisions évoluent : refaites «&nbsp;Ajouter à mon agenda&nbsp;» après chaque début de règles ou changement de réglage.</p>
-        <details class="howto">
-          <summary>Comment importer le fichier ?</summary>
-          <p><strong>iPhone :</strong> ouvrez le fichier téléchargé, puis touchez «&nbsp;Ajouter tout&nbsp;» pour l'ajouter au Calendrier.</p>
-          <p><strong>Android (Google Agenda) :</strong> l'application ne sait pas ouvrir le fichier. Sur un ordinateur, allez sur calendar.google.com, créez un agenda «&nbsp;Mon Cycle&nbsp;», réglez ses notifications par défaut (événements sur la journée : 2 jours avant à 9 h ; autres événements : au moment de l'événement), puis importez-y le fichier via Paramètres → Importer. Google Agenda ignore souvent les alarmes du fichier : ce sont ces réglages qui déclenchent les rappels.</p>
-        </details>
+
+        <div class="agenda">
+          <h4>Ajouter à mon agenda</h4>
+          <div class="segmented two" id="calendar-app" role="radiogroup" aria-label="Agenda">
+            <button type="button" class="seg" role="radio" aria-checked="false" data-value="apple">Calendrier (iPhone)</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-value="google">Google Agenda</button>
+          </div>
+
+          <div id="agenda-apple" hidden>
+            <button class="btn primary" id="btn-apple" type="button">Ajouter à Calendrier</button>
+            <p class="hint">Dans la fenêtre qui s'ouvre, touchez «&nbsp;Ajouter tout&nbsp;». Les règles prévues, les alarmes et le rappel de saisie sont inclus.</p>
+          </div>
+
+          <div id="agenda-google" hidden>
+            <div class="agenda-links" id="google-links"></div>
+            <p class="hint">Google Agenda s'ouvre avec l'événement déjà rempli : touchez «&nbsp;Enregistrer&nbsp;». La notification suit le réglage par défaut de Google Agenda.</p>
+          </div>
+
+          <p class="hint agenda-empty" id="agenda-empty" hidden>Notez d'abord le début de vos règles pour obtenir des prévisions.</p>
+          <p class="hint"><strong>À refaire après chaque début de règles</strong>, les prévisions évoluant avec vos cycles.</p>
+          <button class="link-btn" id="btn-ics-file" type="button">Autre agenda : télécharger le fichier .ics</button>
+        </div>
       </form>
 
       <form class="card form" id="settings-form">
